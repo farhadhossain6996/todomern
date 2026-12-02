@@ -2,7 +2,7 @@ require("dotenv").config();
 const dns = require("node:dns");
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 const auth=require("./routes/auth")
-
+const list= require("./routes/list");
 const express = require("express");
 const conn = require("./conn/conn");
 
@@ -17,6 +17,7 @@ app.get("/", (req, res) => {
 });
 
 app.use("/api/v1",auth);
+app.use("/api/v2",list);
 
 app.listen(PORT, () => {
   console.log(`Server is connected on port ${PORT}`);
