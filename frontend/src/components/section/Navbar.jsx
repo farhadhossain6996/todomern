@@ -21,7 +21,17 @@ const Navbar = () => {
 
 </div>
 <div className="flex justify-between items-center gap-x-6">
-<button >SignUp </button>
+<button onClick={()=> setSignUp(!signUp)} 
+> SignUp </button>
+
+{signUp && (
+   <div className="absolute top-10 ">
+      <h3>give ur user name </h3>
+   </div>
+)
+
+}
+
 <button>SignIn </button>
    
 
