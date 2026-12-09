@@ -1,9 +1,14 @@
-import React, { useState } from 'react'
 import { Receipt, User, } from "lucide-react";
+import { useState,useRef } from 'react';
+import SingnUp from "../HelperSection/SignUp";
+import SignUp from "../HelperSection/SignUp";
+import SignIn from "../HelperSection/SignIn";
+
 
 
 const Navbar = () => {
     const [signUp,setSignUp]=useState(false)
+    const containerRef = useRef(null);
   return (
    <section >
 <div className="container   flex justify-between items-center ">
@@ -20,20 +25,24 @@ const Navbar = () => {
 </ul>
 
 </div>
-<div className="flex justify-between items-center gap-x-6">
-<button onClick={()=> setSignUp(!signUp)} 
-> SignUp </button>
-
+<div  className=" flex justify-between items-center gap-x-6 ">
+<div className="">
+<button  onClick={()=>setSignUp(!signUp)}>SignUp</button>
 {signUp && (
-   <div className="absolute top-10 ">
-      <h3>give ur user name </h3>
-   </div>
-)
+   <div key={containerRef} className=" absolute top-20">
+   <SignUp/>
+</div>
+)}
+</div>
+<div className="">
+<li>SignIn</li>
+ <SignIn/>  
+</div>
 
-}
 
-<button>SignIn </button>
-   
+
+
+
 
 <User/>
 </div>
