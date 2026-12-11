@@ -3,6 +3,8 @@ import { Route, Routes } from 'react-router'
 import Home from '../pages/Home'
 import Error from '../pages/Error'
 import Layout from '../RootLayout/Layout'
+import SignUp from '../components/HelperSection/SignUp'
+import SignIn from '../components/HelperSection/SignIn'
 
 const Router = () => {
   return (
@@ -11,6 +13,8 @@ const Router = () => {
 <Route path="/" element={<Layout />}>
    
 <Route index element={<Home/>} />
+<Route path="signUp" element={<SignUp/>} />
+<Route path="signIn" element={<SignIn/>} />
 <Route path="*" element={<Error />} />
 
     

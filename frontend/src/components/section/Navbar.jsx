@@ -8,6 +8,7 @@ import SignIn from "../HelperSection/SignIn";
 
 const Navbar = () => {
     const [signUp,setSignUp]=useState(false)
+    const[signIn,setSignIn]=useState(false)
     const containerRef = useRef(null);
     const [mobileMenu,setMobileMenu]=useState(false)
   return (
@@ -28,17 +29,24 @@ const Navbar = () => {
 
 </div>
 <div  className=" flex justify-between items-center gap-x-6 ">
-<div className="">
-<button  onClick={()=>setSignUp(!signUp)}>SignUp</button>
+<div  key={containerRef} className="">
+<button  onClick={()=>setSignUp(!signUp)} className="cursor-pointer">SignUp</button>
 {signUp && (
-   <div key={containerRef} className=" absolute top-20 w-[400px]">
+   <div  className=" absolute top-20 w-100">
    <SignUp/>
 </div>
 )}
 </div>
 <div className="">
-<li>SignIn</li>
- <SignIn/>  
+<button onClick={()=>setSignIn(!signIn)} className="cursor-pointer">SignIn</button>
+
+{signIn && (
+<div className=" absolute top-20 right-10 w-100">
+    <SignIn/>  
+</div>
+
+)}
+
 </div>
 
 
@@ -67,14 +75,14 @@ const Navbar = () => {
 <div className="">
 <button  onClick={()=>setSignUp(!signUp)}>SignUp</button>
 {signUp && (
-   <div key={containerRef} className=" absolute top-20 w-[400px]">
+   <div key={containerRef} className=" absolute top-20 w-100">
    <SignUp/>
 </div>
 )}
 </div>
 <div className="">
-<li>SignIn</li>
- <SignIn/>  
+
+<SignIn/>  
 </div>
 
 
