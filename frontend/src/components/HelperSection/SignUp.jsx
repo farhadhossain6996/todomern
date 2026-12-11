@@ -18,8 +18,8 @@ function SignUp() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg p-6 sm:p-8">
+    <div className=" flex items-center justify-center">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg/30 p-2 sm:p-8">
         <div className="mb-6">
           <h4 className="text-2xl font-semibold text-slate-800 tracking-tight">
             Create Account
