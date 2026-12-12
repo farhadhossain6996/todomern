@@ -1,19 +1,35 @@
-import React from 'react'
-import { Link } from 'react-router'
+import { useState } from 'react';
+import { Link } from 'react-router';
 
 const SignIn = () => {
+
+  const[formData,setFormData]=useState({
+    email:"",
+    password:"",
+  })
+  const handleSubmit =(e)=>{
+    e.preventDeafult();
+    console.log("SignIn Data",formData);
+  }
+
+ const handleChange = (e) => {
+  const { name, value } = e.target;
+  setFormData((prev) => ({ ...prev, [name]: value }));
+};
   return (
     <div className='w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg/30 p-2 sm:p-8'>
       <h4>Welcome Back </h4>
 
       <p>আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন।</p>
- <form action="">
+ <form onSubmit={handleSubmit}>
 <div >
   <label className="block text-sm font-medium text-slate-700 mb-1.5">
 Email Address
 
 </label>
 <input type="text"placeholder='you@example.com'
+value={formData.email}
+onChange={handleChange}
 className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
 </div>
 
@@ -32,6 +48,8 @@ className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50 border border
 </div>
 
 <input type="text"placeholder='Enter your password'
+value={formData.password}
+onChange={handleChange}
 className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
 
 </div>
