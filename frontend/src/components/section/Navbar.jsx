@@ -3,6 +3,7 @@ import { useState,useRef } from 'react';
 import SingnUp from "../HelperSection/SignUp";
 import SignUp from "../HelperSection/SignUp";
 import SignIn from "../HelperSection/SignIn";
+import { Link } from "react-router";
 
 
 
@@ -22,8 +23,9 @@ const Navbar = () => {
 </div>
 <div className=" ">
 <ul className='flex items-center justify-between gap-x-6'>
- <li>Home </li>
+ <Link to ="/">Home </Link>
  <li>About Us </li>
+ <Link to = "todo"> Todo </Link>
  
 </ul>
 
