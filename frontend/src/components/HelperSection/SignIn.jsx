@@ -1,74 +1,139 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import React, { useState } from "react";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { FcGoogle } from "react-icons/fc";
+import { Link } from "react-router";
 
-const SignIn = () => {
+function SignIn() {
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
 
-  const[formData,setFormData]=useState({
-    email:"",
-    password:"",
-  })
-  const handleSubmit =(e)=>{
-    e.preventDeafult();
-    console.log("SignIn Data",formData);
-  }
+  const [showPassword, setShowPassword] = useState(false);
 
- const handleChange = (e) => {
-  const { name, value } = e.target;
-  setFormData((prev) => ({ ...prev, [name]: value }));
-};
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    console.log("SignIn Data:", formData);
+  };
+
   return (
-    <div className='w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-lg/30 p-2 sm:p-8'>
-      <h4>Welcome Back </h4>
+    <div className="min-h-screen flex items-center justify-center bg-[#F4F6F9] px-4 py-8 font-sans">
+      <div className="w-full max-w-[380px] bg-white rounded-3xl shadow-[0_10px_35px_rgba(0,0,0,0.06)] px-7 py-9">
+        <h2 className="text-[28px] font-bold text-center text-[#333333] mb-7">
+          Sign In
+        </h2>
 
-      <p>আপনার অ্যাকাউন্টে প্রবেশ করতে ইমেইল ও পাসওয়ার্ড দিন।</p>
- <form onSubmit={handleSubmit}>
-<div >
-  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-Email Address
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Email Field */}
+          <div className="relative group">
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              placeholder=" "
+              value={formData.email}
+              onChange={handleChange}
+              className="peer w-full h-12 px-3.5 text-sm text-gray-800 bg-white border border-gray-300 rounded-lg transition-all duration-200 hover:border-[#0095FF] focus:border-[1.5px] focus:border-[#0095FF] focus:outline-none not-placeholder-shown:border-[1.5px] not-placeholder-shown:border-[#0095FF]"
+            />
+            <label
+              htmlFor="email"
+              className="pointer-events-none absolute left-3 bg-white px-1.5 transition-all duration-200
+              top-1/2 -translate-y-1/2 text-sm text-gray-500
+              group-hover:-top-2.5 group-hover:translate-y-0 group-hover:text-xs group-hover:font-medium group-hover:text-[#0095FF]
+              peer-focus:-top-2.5 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:font-medium peer-focus:text-[#0095FF]
+              peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:translate-y-0 peer-not-placeholder-shown:text-xs peer-not-placeholder-shown:font-medium peer-not-placeholder-shown:text-[#0095FF]"
+            >
+              Email
+            </label>
+          </div>
 
-</label>
-<input type="text"placeholder='you@example.com'
-value={formData.email}
-onChange={handleChange}
-className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
-</div>
+          {/* Password Field */}
+          <div className="relative group">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              placeholder=" "
+              value={formData.password}
+              onChange={handleChange}
+              className="peer w-full h-12 pl-3.5 pr-11 text-sm text-gray-800 bg-white border border-gray-300 rounded-lg transition-all duration-200 hover:border-[#0095FF] focus:border-[1.5px] focus:border-[#0095FF] focus:outline-none not-placeholder-shown:border-[1.5px] not-placeholder-shown:border-[#0095FF]"
+            />
+            <label
+              htmlFor="password"
+              className="pointer-events-none absolute left-3 bg-white px-1.5 transition-all duration-200
+              top-1/2 -translate-y-1/2 text-sm text-gray-500
+              group-hover:-top-2.5 group-hover:translate-y-0 group-hover:text-xs group-hover:font-medium group-hover:text-[#0095FF]
+              peer-focus:-top-2.5 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:font-medium peer-focus:text-[#0095FF]
+              peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:translate-y-0 peer-not-placeholder-shown:text-xs peer-not-placeholder-shown:font-medium peer-not-placeholder-shown:text-[#0095FF]"
+            >
+              Password
+            </label>
 
-<div>
-<div className="flex  items-center justify-between">
-  <label>
+            <button
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
+            >
+              {showPassword ? <EyeIcon size={20} /> : <EyeOffIcon size={20} />}
+            </button>
+          </div>
 
-  Password
-</label>
-<a
-                href="#forgot-password"
-                className="text-xs text-blue-600 font-medium hover:underline"
-              >
-                Forgot password?
-              </a>
-</div>
+          {/* Forgot Password */}
+          <div className="flex justify-end">
+            <a
+              href="#forgot-password"
+              className="text-xs text-[#0095FF] font-medium hover:underline"
+            >
+              Forgot password?
+            </a>
+          </div>
 
-<input type="text"placeholder='Enter your password'
-value={formData.password}
-onChange={handleChange}
-className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-slate-50 border border-slate-300 rounded-xl placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 transition" />
+          {/* Sign In Button */}
+          <button
+            type="submit"
+            className="w-full h-12 bg-[#0095FF] hover:bg-[#0081E0] active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition cursor-pointer"
+          >
+            Sign In
+          </button>
+        </form>
 
-</div>
+        {/* Sign Up Link */}
+        <p className="text-center text-xs text-gray-400 mt-4">
+          Don't have an account?{" "}
+          <Link
+            to="/signUp"
+            className="text-[#0095FF] font-medium hover:underline"
+          >
+            Sign Up
+          </Link>
+        </p>
 
-<button
-className='w-full py-2.5 px-4 mt-2 bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white text-sm font-medium rounded-xl shadow-sm transition cursor-pointer'
->Sign In</button>
+        {/* Divider */}
+        <div className="flex items-center my-5">
+          <div className="flex-grow border-t border-gray-300"></div>
+          <span className="mx-3 text-xs text-gray-400">or</span>
+          <div className="flex-grow border-t border-gray-300"></div>
+        </div>
 
-
-
- </form>
-
-<p>
-  Don't have an account?
-  <Link to="signUp" className='cursor-pointer text-blue-600 font-bold hover:text-blue-600 hover:underline'>Sign Up</Link>
-</p>
-
+        {/* Google Sign In Button */}
+        <button
+          type="button"
+          onClick={() => console.log("Google Sign In Clicked")}
+          className="w-full h-12 flex items-center justify-center gap-2.5 bg-white border border-gray-800 hover:bg-gray-50 active:scale-[0.99] text-gray-900 text-sm font-medium rounded-lg transition cursor-pointer"
+        >
+          <FcGoogle size={20} />
+          <span>Sign in with Google</span>
+        </button>
+      </div>
     </div>
-  )
+  );
 }
 
-export default SignIn
+export default SignIn;

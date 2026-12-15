@@ -1,12 +1,14 @@
 import React, { useState } from "react";
-import { EyeIcon,  EyeOffIcon } from "lucide-react";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
+import { Link } from "react-router";
 
 function SignUp() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
+    confirmPassword: "",
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -18,18 +20,24 @@ function SignUp() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (formData.password !== formData.confirmPassword) {
+      alert("Password এবং Confirm Password মিলছে না!");
+      return;
+    }
     console.log("SignUp Data:", formData);
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F4F6F9] px-4 py-8 font-sans">
       <div className="w-full max-w-[380px] bg-white rounded-3xl shadow-[0_10px_35px_rgba(0,0,0,0.06)] px-7 py-9">
-        <h2 className="text-[28px] font-bold text-center text-[#333333] mb-7">
-          Sign up
-        </h2>
+        {/* Heading & Subtitle */}
+        <div className="text-center mb-7">
+          <h2 className="text-[28px] font-bold text-[#333333]">Sign Up</h2>
+          <p className="text-sm text-gray-500 mt-1">Create a new account</p>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Name Field */}
+          {/* UserName Field */}
           <div className="relative group">
             <input
               id="name"
@@ -77,7 +85,7 @@ function SignUp() {
             </label>
           </div>
 
-          {/* Password Field with Lucide Icons */}
+          {/* Password Field */}
           <div className="relative group">
             <input
               id="password"
@@ -103,11 +111,34 @@ function SignUp() {
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
             >
               {showPassword ? <EyeIcon size={20} /> : <EyeOffIcon size={20} />}
             </button>
+          </div>
+
+          {/* Confirm Password Field */}
+          <div className="relative group">
+            <input
+              id="confirmPassword"
+              name="confirmPassword"
+              type={showPassword ? "text" : "password"}
+              required
+              placeholder=" "
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              className="peer w-full h-12 px-3.5 text-sm text-gray-800 bg-white border border-gray-300 rounded-lg transition-all duration-200 hover:border-[#0095FF] focus:border-[1.5px] focus:border-[#0095FF] focus:outline-none not-placeholder-shown:border-[1.5px] not-placeholder-shown:border-[#0095FF]"
+            />
+            <label
+              htmlFor="confirmPassword"
+              className="pointer-events-none absolute left-3 bg-white px-1.5 transition-all duration-200
+              top-1/2 -translate-y-1/2 text-sm text-gray-500
+              group-hover:-top-2.5 group-hover:translate-y-0 group-hover:text-xs group-hover:font-medium group-hover:text-[#0095FF]
+              peer-focus:-top-2.5 peer-focus:translate-y-0 peer-focus:text-xs peer-focus:font-medium peer-focus:text-[#0095FF]
+              peer-not-placeholder-shown:-top-2.5 peer-not-placeholder-shown:translate-y-0 peer-not-placeholder-shown:text-xs peer-not-placeholder-shown:font-medium peer-not-placeholder-shown:text-[#0095FF]"
+            >
+              Confirm Password
+            </label>
           </div>
 
           {/* Sign Up Button */}
@@ -119,15 +150,15 @@ function SignUp() {
           </button>
         </form>
 
-        {/* Login Link */}
+        {/* Sign In Link */}
         <p className="text-center text-xs text-gray-400 mt-4">
           Already have an account?{" "}
-          <a
-            href="#login"
+          <Link
+            to="/signIn"
             className="text-[#0095FF] font-medium hover:underline"
           >
-          SignIn
-          </a>
+            Sign In
+          </Link>
         </p>
 
         {/* Divider */}
