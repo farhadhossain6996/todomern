@@ -1,4 +1,6 @@
 import React, { useMemo, useState, useRef } from "react";
+import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import {
   Plus,
   Pencil,
@@ -64,7 +66,11 @@ const Todo = () => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!title.trim()) {
+    const cleanTitle = title.trim();
+    const cleanDescription = description.trim();
+
+    if (!cleanTitle) {
+      toast.warn("Please enter a task title first.");
       titleInputRef.current?.focus();
       return;
     }
@@ -75,23 +81,25 @@ const Todo = () => {
           item.id === editingId
             ? {
                 ...item,
-                title: title.trim(),
-                description: description.trim() || "No extra notes added.",
+                title: cleanTitle,
+                description: cleanDescription || "No extra notes added.",
                 priority,
               }
             : item
         )
       );
       setEditingId(null);
+      toast.success("Task updated successfully!");
     } else {
       const newTodo = {
         id: Date.now(),
-        title: title.trim(),
-        description: description.trim() || "No extra notes added.",
+        title: cleanTitle,
+        description: cleanDescription || "No extra notes added.",
         priority,
         status: "Active",
       };
       setTodos((prev) => [newTodo, ...prev]);
+      toast.success("New task added to your list!");
     }
 
     setTitle("");
@@ -104,6 +112,7 @@ const Todo = () => {
     setTitle(todo.title);
     setDescription(todo.description);
     setPriority(todo.priority || "Medium");
+    toast.info(`Editing "${todo.title}"`);
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     setTimeout(() => titleInputRef.current?.focus(), 150);
   };
@@ -116,27 +125,39 @@ const Todo = () => {
   };
 
   const handleDelete = (id) => {
+    const target = todos.find((item) => item.id === id);
     setTodos((prev) => prev.filter((item) => item.id !== id));
     if (editingId === id) {
       handleCancelEdit();
     }
+    toast.success(
+      target ? `"${target.title}" removed.` : "Task removed."
+    );
   };
 
   const handleToggleStatus = (id) => {
+    let nextStatus = "Active";
+    let taskTitle = "Task";
+
     setTodos((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              status: item.status === "Completed" ? "Active" : "Completed",
-            }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        taskTitle = item.title;
+        nextStatus = item.status === "Completed" ? "Active" : "Completed";
+        return { ...item, status: nextStatus };
+      })
     );
+
+    if (nextStatus === "Completed") {
+      toast.success(`Completed "${taskTitle}"!`);
+    } else {
+      toast.info(`Marked "${taskTitle}" as Active.`);
+    }
   };
 
   const handleClearCompleted = () => {
     setTodos((prev) => prev.filter((item) => item.status !== "Completed"));
+    toast.success("Completed tasks cleared.");
   };
 
   const filteredTodos = useMemo(() => {
@@ -161,6 +182,19 @@ const Todo = () => {
 
   return (
     <section className="relative overflow-hidden min-h-[calc(100vh-80px)] bg-gradient-to-b from-sky-50/50 via-white to-slate-50/90 py-8 sm:py-10">
+      <ToastContainer
+        position="top-right"
+        autoClose={2200}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+        toastClassName={() =>
+          "relative flex p-3.5 min-h-12 rounded-xl justify-between overflow-hidden cursor-pointer bg-white text-slate-800 border border-slate-200/90 shadow-lg mb-2.5 text-sm font-medium"
+        }
+      />
+
       {/* Subtle Home-Style Blue & Orange Glow */}
       <div className="pointer-events-none absolute -top-24 right-10 h-80 w-80 rounded-full bg-[#0095FF]/10 blur-3xl" />
       <div className="pointer-events-none absolute bottom-12 -left-16 h-72 w-72 rounded-full bg-orange-400/10 blur-3xl" />
