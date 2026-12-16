@@ -5,9 +5,13 @@ const auth=require("./routes/auth")
 const list= require("./routes/list");
 const express = require("express");
 const conn = require("./conn/conn");
+const cors = require("cors");
 
 const app = express();
 const PORT = process.env.PORT || 1000;
+
+
+app.use(cors({ origin: "http://localhost:5173", credentials: true }));
 
 app.use(express.json());
 conn();
