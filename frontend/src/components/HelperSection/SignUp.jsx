@@ -1,7 +1,9 @@
-import React, { useState } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
+import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { Link } from "react-router";
+import { toast } from "react-toastify";
+import api from "../../api/axios";
 
 function SignUp() {
   const [formData, setFormData] = useState({
@@ -12,19 +14,76 @@ function SignUp() {
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (formData.password !== formData.confirmPassword) {
-      alert("Password এবং Confirm Password মিলছে না!");
+
+    const cleanName = formData.name.trim();
+    const cleanEmail = formData.email.trim();
+
+    if (
+      !cleanName ||
+      !cleanEmail ||
+      !formData.password ||
+      !formData.confirmPassword
+    ) {
+      toast.warn("Please fill in all required fields.");
       return;
     }
-    console.log("SignUp Data:", formData);
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      toast.warn("Please enter a valid email address.");
+      return;
+    }
+
+    if (formData.password.length < 6) {
+      toast.warn("Password must be at least 6 characters long.");
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      toast.error("Passwords do not match. Please check and try again.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+
+      const res = await api.post("/api/v1/register", {
+        username: cleanName,
+        email: cleanEmail,
+        password: formData.password,
+      });
+
+      const data = res.data || {};
+      toast.success(data.message || "Your registration is successful!");
+
+      setRegisteredEmail(cleanEmail);
+      setFormData({
+        name: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      const msg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Registration failed. Please try again.";
+      toast.error(msg);
+      console.error("SignUp error:", error.response?.data || error.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -36,14 +95,29 @@ function SignUp() {
           <p className="text-sm text-gray-500 mt-1">Create a new account</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Registration Confirmation Banner (stays on page) */}
+        {registeredEmail && (
+          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center justify-between gap-2">
+            <span>
+              Registration successful for <strong>{registeredEmail}</strong>.
+            </span>
+            <Link
+              to="/signIn"
+              state={{ email: registeredEmail }}
+              className="shrink-0 font-semibold text-[#0095FF] hover:underline"
+            >
+              Sign In
+            </Link>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {/* UserName Field */}
           <div className="relative group">
             <input
               id="name"
               name="name"
               type="text"
-              required
               placeholder=" "
               value={formData.name}
               onChange={handleChange}
@@ -67,7 +141,6 @@ function SignUp() {
               id="email"
               name="email"
               type="email"
-              required
               placeholder=" "
               value={formData.email}
               onChange={handleChange}
@@ -91,7 +164,6 @@ function SignUp() {
               id="password"
               name="password"
               type={showPassword ? "text" : "password"}
-              required
               placeholder=" "
               value={formData.password}
               onChange={handleChange}
@@ -123,7 +195,6 @@ function SignUp() {
               id="confirmPassword"
               name="confirmPassword"
               type={showPassword ? "text" : "password"}
-              required
               placeholder=" "
               value={formData.confirmPassword}
               onChange={handleChange}
@@ -144,9 +215,10 @@ function SignUp() {
           {/* Sign Up Button */}
           <button
             type="submit"
-            className="w-full h-12 mt-2 bg-[#0095FF] hover:bg-[#0081E0] active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition cursor-pointer"
+            disabled={submitting}
+            className="w-full h-12 mt-2 bg-[#0095FF] hover:bg-[#0081E0] disabled:opacity-60 active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition cursor-pointer"
           >
-            Sign Up
+            {submitting ? "Creating Account..." : "Sign Up"}
           </button>
         </form>
 
@@ -155,6 +227,7 @@ function SignUp() {
           Already have an account?{" "}
           <Link
             to="/signIn"
+            state={registeredEmail ? { email: registeredEmail } : undefined}
             className="text-[#0095FF] font-medium hover:underline"
           >
             Sign In
@@ -171,7 +244,7 @@ function SignUp() {
         {/* Google Sign Up Button */}
         <button
           type="button"
-          onClick={() => console.log("Google Sign Up Clicked")}
+          onClick={() => toast.info("Google Sign Up is not connected yet.")}
           className="w-full h-12 flex items-center justify-center gap-2.5 bg-white border border-gray-800 hover:bg-gray-50 active:scale-[0.99] text-gray-900 text-sm font-medium rounded-lg transition cursor-pointer"
         >
           <FcGoogle size={20} />

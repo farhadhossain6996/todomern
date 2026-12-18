@@ -1,12 +1,12 @@
-import React from 'react'
-import Router from './RouerLayt/Router'
+import React from "react";
+import Router from "./RouerLayt/Router";
 
 function App() {
   return (
     <div>
-     <Router/>
+      <Router />
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
