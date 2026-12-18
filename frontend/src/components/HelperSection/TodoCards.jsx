@@ -1,165 +1,193 @@
-import React, { useState } from "react";
-import api from "../api/axios";
-import { Trash2, SquarePen, Check, X, Circle } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Circle,
+  Flag,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
 
-const TodoCards = ({
-  id,
-  title,
-  body,
-  completed = false,
-  onToggleComplete,
-  onDelete,
-  onUpdate,
-}) => {
+const priorityStyles = {
+  High: "bg-orange-50 text-orange-600 ring-1 ring-inset ring-orange-200",
+  Medium: "bg-[#0095FF]/10 text-[#0095FF] ring-1 ring-inset ring-[#0095FF]/25",
+  Low: "bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200",
+};
+
+const TodoCards = ({ todo, onToggleStatus, onUpdate, onDelete }) => {
+  const isCompleted = todo.status === "Completed";
+  const currentPriority = todo.priority || "Medium";
+
   const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(title);
-  const [editBody, setEditBody] = useState(body);
+  const [editTitle, setEditTitle] = useState(todo.title);
+  const [editDescription, setEditDescription] = useState(todo.description);
+  const [editPriority, setEditPriority] = useState(currentPriority);
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = () => {
+  useEffect(() => {
+    if (!isEditing) {
+      setEditTitle(todo.title);
+      setEditDescription(todo.description);
+      setEditPriority(todo.priority || "Medium");
+    }
+  }, [todo, isEditing]);
+
+  const handleSave = async () => {
     const cleanTitle = editTitle.trim();
-    const cleanBody = editBody.trim();
-    if (!cleanTitle && !cleanBody) return;
+    const cleanDescription = editDescription.trim();
+    if (!cleanTitle && !cleanDescription) return;
 
-    onUpdate(id, {
-      title: cleanTitle || "Untitled Task",
-      body: cleanBody,
-    });
-    setIsEditing(false);
+    try {
+      setSaving(true);
+      const ok = await onUpdate(todo.id, {
+        title: cleanTitle || "Untitled Task",
+        description: cleanDescription || "No extra notes added.",
+        priority: editPriority,
+        status: todo.status,
+      });
+      if (ok !== false) {
+        setIsEditing(false);
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleCancel = () => {
     setIsEditing(false);
-    setEditTitle(title);
-    setEditBody(body);
+    setEditTitle(todo.title);
+    setEditDescription(todo.description);
+    setEditPriority(currentPriority);
   };
 
   return (
-    <div
-      className={`group p-5 rounded-2xl border transition-all duration-200 flex flex-col justify-between ${
-        completed
-          ? "bg-slate-50/90 border-slate-200/80"
-          : "bg-white border-slate-200/90 shadow-2xs hover:shadow-md hover:border-[#0095FF]/40"
-      }`}
-    >
+    <div className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white p-5 shadow-2xs transition duration-200 hover:-translate-y-0.5 hover:border-[#0095FF]/40 hover:shadow-md">
       {isEditing ? (
-        /* Edit Mode */
         <div className="space-y-2.5">
           <input
             type="text"
             value={editTitle}
             onChange={(e) => setEditTitle(e.target.value)}
             placeholder="Task title..."
-            className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#0095FF] transition"
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-800 transition focus:border-[#0095FF] focus:outline-none"
           />
           <textarea
             rows={3}
-            value={editBody}
-            onChange={(e) => setEditBody(e.target.value)}
+            value={editDescription}
+            onChange={(e) => setEditDescription(e.target.value)}
             placeholder="Task details..."
-            className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-600 focus:outline-none focus:border-[#0095FF] resize-none transition"
+            className="w-full resize-none rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-600 transition focus:border-[#0095FF] focus:outline-none"
           />
+          <select
+            value={editPriority}
+            onChange={(e) => setEditPriority(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 transition focus:border-[#0095FF] focus:outline-none"
+          >
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
         </div>
       ) : (
-        /* Normal View */
-        <div>
-          <div className="flex items-start justify-between gap-2.5">
-            <div className="flex items-start gap-2.5 min-w-0">
-              {onToggleComplete && (
-                <button
-                  type="button"
-                  onClick={() => onToggleComplete(id)}
-                  aria-label={completed ? "Mark as active" : "Mark as completed"}
-                  className="mt-0.5 shrink-0 cursor-pointer transition-transform active:scale-90"
-                >
-                  {completed ? (
-                    <span className="w-5 h-5 rounded-full bg-[#0095FF] text-white flex items-center justify-center">
-                      <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                    </span>
-                  ) : (
-                    <Circle className="w-5 h-5 text-slate-300 hover:text-[#0095FF] transition-colors" />
-                  )}
-                </button>
+        <div className="min-w-0">
+          <div className="flex min-w-0 items-start justify-between gap-2.5">
+            <button
+              type="button"
+              onClick={() => onToggleStatus(todo.id)}
+              className="flex min-w-0 flex-1 items-start gap-2.5 text-left cursor-pointer"
+            >
+              {isCompleted ? (
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0095FF]" />
+              ) : (
+                <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-400 transition group-hover:text-[#0095FF]" />
               )}
-
-              {title && (
-                <h3
-                  className={`text-base font-bold break-words leading-snug transition ${
-                    completed
-                      ? "line-through text-slate-400"
-                      : "text-slate-800"
-                  }`}
-                >
-                  {title}
-                </h3>
-              )}
-            </div>
+              <span
+                className={`min-w-0 flex-1 text-base font-bold leading-snug [overflow-wrap:anywhere] transition ${
+                  isCompleted ? "line-through text-slate-400" : "text-slate-800"
+                }`}
+              >
+                {todo.title}
+              </span>
+            </button>
 
             <span
-              className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                completed
-                  ? "bg-blue-50 text-[#0095FF]"
-                  : "bg-orange-50 text-orange-600"
+              className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                isCompleted
+                  ? "bg-[#0095FF]/10 text-[#0095FF] ring-1 ring-inset ring-[#0095FF]/20"
+                  : "bg-orange-50 text-orange-600 ring-1 ring-inset ring-orange-200"
               }`}
             >
-              {completed ? "Done" : "Active"}
+              {todo.status}
             </span>
           </div>
 
-          {body && (
+          {todo.description && (
             <p
-              className={`text-sm mt-2.5 pl-7 whitespace-pre-line break-words leading-relaxed ${
-                completed ? "line-through text-slate-400" : "text-slate-600"
+              className={`mt-2.5 pl-7.5 whitespace-pre-line [overflow-wrap:anywhere] text-sm leading-relaxed ${
+                isCompleted ? "line-through text-slate-400" : "text-slate-600"
               }`}
             >
-              {body}
+              {todo.description}
             </p>
           )}
         </div>
       )}
 
-      {/* Action Buttons */}
-      <div className="flex items-center justify-end gap-3 mt-4 pt-3 border-t border-slate-100">
-        {isEditing ? (
-          <>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0095FF] hover:bg-[#0081E0] text-white transition cursor-pointer"
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span>Save</span>
-            </button>
+      <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-3.5">
+        <span
+          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
+            priorityStyles[currentPriority] || priorityStyles.Medium
+          }`}
+        >
+          <Flag className="h-3 w-3" />
+          {currentPriority}
+        </span>
 
-            <button
-              type="button"
-              onClick={handleCancel}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-              <span>Cancel</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#0095FF] hover:bg-blue-50 transition cursor-pointer"
-            >
-              <SquarePen className="w-3.5 h-3.5" />
-              <span>Update</span>
-            </button>
+        <div className="flex items-center gap-1.5">
+          {isEditing ? (
+            <>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSave}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0095FF] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#0081E0] disabled:opacity-60 cursor-pointer"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>{saving ? "Saving..." : "Save"}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onDelete(id)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-red-500 hover:bg-red-50 transition cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Delete</span>
-            </button>
-          </>
-        )}
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                <span>Cancel</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#0095FF] transition hover:bg-[#0095FF]/10 cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Update</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onDelete(todo.id)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-500 transition hover:bg-red-50 cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete</span>
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

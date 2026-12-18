@@ -2,24 +2,79 @@ import React, { useState } from "react";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import api from "../../api/axios";
 import { FcGoogle } from "react-icons/fc";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { toast } from "react-toastify";
 
 function SignIn() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [formData, setFormData] = useState({
-    email: "",
+    email: location.state?.email || "",
     password: "",
   });
 
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    if (formError) setFormError("");
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const showValidationError = (message) => {
+    setFormError(message);
+    toast.warn(message);
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log("SignIn Data:", formData);
+
+    const cleanEmail = formData.email.trim();
+    if (!cleanEmail || !formData.password) {
+      showValidationError("Please enter both email and password.");
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      showValidationError("Please enter a valid email address.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setFormError("");
+
+      // তোমার axios baseURL-এ already /api থাকলে "/v1/login" রাখো
+      const res = await api.post("/api/v1/signin", {
+        email: cleanEmail,
+        password: formData.password,
+      });
+
+      const data = res.data || {};
+      const token = data.token || data.accessToken || data.data?.token;
+      const user = data.user || data.data?.user;
+
+      if (token) localStorage.setItem("token", token);
+      if (user) localStorage.setItem("user", JSON.stringify(user));
+
+      toast.success(data.message || "Signed in successfully!");
+      navigate("/todo", { replace: true });
+    } catch (error) {
+      const msg =
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        "Invalid email or password.";
+      setFormError(msg);
+      toast.error(msg);
+      console.error("SignIn error:", error.response?.data || error.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -29,15 +84,24 @@ function SignIn() {
           Sign In
         </h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {formError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+          >
+            {formError}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           {/* Email Field */}
           <div className="relative group">
             <input
               id="email"
               name="email"
               type="email"
-              required
               placeholder=" "
+              autoComplete="email"
               value={formData.email}
               onChange={handleChange}
               className="peer w-full h-12 px-3.5 text-sm text-gray-800 bg-white border border-gray-300 rounded-lg transition-all duration-200 hover:border-[#0095FF] focus:border-[1.5px] focus:border-[#0095FF] focus:outline-none not-placeholder-shown:border-[1.5px] not-placeholder-shown:border-[#0095FF]"
@@ -60,8 +124,8 @@ function SignIn() {
               id="password"
               name="password"
               type={showPassword ? "text" : "password"}
-              required
               placeholder=" "
+              autoComplete="current-password"
               value={formData.password}
               onChange={handleChange}
               className="peer w-full h-12 pl-3.5 pr-11 text-sm text-gray-800 bg-white border border-gray-300 rounded-lg transition-all duration-200 hover:border-[#0095FF] focus:border-[1.5px] focus:border-[#0095FF] focus:outline-none not-placeholder-shown:border-[1.5px] not-placeholder-shown:border-[#0095FF]"
@@ -80,6 +144,7 @@ function SignIn() {
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
+              aria-label="Toggle password visibility"
               className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 cursor-pointer"
             >
               {showPassword ? <EyeIcon size={20} /> : <EyeOffIcon size={20} />}
@@ -90,6 +155,10 @@ function SignIn() {
           <div className="flex justify-end">
             <a
               href="#forgot-password"
+              onClick={(e) => {
+                e.preventDefault();
+                toast.info("Password reset is not connected yet.");
+              }}
               className="text-xs text-[#0095FF] font-medium hover:underline"
             >
               Forgot password?
@@ -99,15 +168,16 @@ function SignIn() {
           {/* Sign In Button */}
           <button
             type="submit"
-            className="w-full h-12 bg-[#0095FF] hover:bg-[#0081E0] active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition cursor-pointer"
+            disabled={submitting}
+            className="w-full h-12 bg-[#0095FF] hover:bg-[#0081E0] disabled:opacity-60 active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition cursor-pointer"
           >
-            Sign In
+            {submitting ? "Signing In..." : "Sign In"}
           </button>
         </form>
 
         {/* Sign Up Link */}
         <p className="text-center text-xs text-gray-400 mt-4">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link
             to="/signUp"
             className="text-[#0095FF] font-medium hover:underline"
@@ -126,7 +196,7 @@ function SignIn() {
         {/* Google Sign In Button */}
         <button
           type="button"
-          onClick={() => console.log("Google Sign In Clicked")}
+          onClick={() => toast.info("Google Sign In is not connected yet.")}
           className="w-full h-12 flex items-center justify-center gap-2.5 bg-white border border-gray-800 hover:bg-gray-50 active:scale-[0.99] text-gray-900 text-sm font-medium rounded-lg transition cursor-pointer"
         >
           <FcGoogle size={20} />
