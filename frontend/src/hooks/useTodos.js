@@ -58,27 +58,48 @@ const normalizeTodo = (item) => ({
       : "Active",
 });
 
+const buildAuthPayload = (user) => ({
+  ...(user?.id ? { userId: user.id } : {}),
+  ...(user?.email ? { email: user.email } : {}),
+});
+
 export const useTodos = () => {
-  const { id: userId, email: userEmail } = getStoredUser();
+  const [session, setSession] = useState(() => getStoredUser());
+  const { id: userId, email: userEmail } = session;
 
   const [todos, setTodos] = useState(() => (userId ? [] : fallbackTodos));
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  const buildAuthPayload = () => ({
-    ...(userId ? { id: userId, userId } : {}),
-    ...(userEmail ? { email: userEmail } : {}),
-  });
+  useEffect(() => {
+    const syncSession = () => {
+      const nextSession = getStoredUser();
+      setSession((prev) =>
+        prev.id === nextSession.id && prev.email === nextSession.email
+          ? prev
+          : nextSession
+      );
+    };
+
+    window.addEventListener("storage", syncSession);
+    window.addEventListener("auth-change", syncSession);
+    return () => {
+      window.removeEventListener("storage", syncSession);
+      window.removeEventListener("auth-change", syncSession);
+    };
+  }, []);
 
   const fetchTodos = useCallback(async () => {
-    if (!userId) {
+    const currentUser = getStoredUser();
+
+    if (!currentUser.id) {
       setTodos(fallbackTodos);
       return;
     }
 
     try {
       setLoading(true);
-      const data = await getTodosByUser(userId);
+      const data = await getTodosByUser(currentUser.id);
       const rawList = Array.isArray(data)
         ? data
         : data?.list || data?.todos || data?.tasks || [];
@@ -90,13 +111,35 @@ export const useTodos = () => {
     } finally {
       setLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   useEffect(() => {
+    if (!userId) {
+      setTodos(fallbackTodos);
+      return;
+    }
     fetchTodos();
-  }, [fetchTodos]);
+  }, [userId, userEmail, fetchTodos]);
+
+  const requireSession = () => {
+    const currentUser = getStoredUser();
+    setSession((prev) =>
+      prev.id === currentUser.id && prev.email === currentUser.email
+        ? prev
+        : currentUser
+    );
+
+    if (!currentUser.id && !currentUser.email) {
+      toast.warn("Please sign in first to save changes to MongoDB.");
+      return null;
+    }
+    return currentUser;
+  };
 
   const createTodo = async ({ title, description, priority }) => {
+    const currentUser = requireSession();
+    if (!currentUser) return false;
+
     const cleanDesc = description || "No extra notes added.";
     const payload = {
       title,
@@ -104,20 +147,16 @@ export const useTodos = () => {
       description: cleanDesc,
       priority: priority || "Medium",
       status: "Active",
-      ...buildAuthPayload(),
+      ...buildAuthPayload(currentUser),
     };
 
     try {
       setSubmitting(true);
-      if (userId || userEmail) {
-        const data = await createTodoApi(payload);
-        const created = normalizeTodo(
-          data?.list || data?.todo || data?.task || data || { id: Date.now(), ...payload }
-        );
-        setTodos((prev) => [created, ...prev]);
-      } else {
-        setTodos((prev) => [{ id: Date.now(), ...payload }, ...prev]);
-      }
+      const data = await createTodoApi(payload);
+      const created = normalizeTodo(
+        data?.list || data?.todo || data?.task || data || { id: Date.now(), ...payload }
+      );
+      setTodos((prev) => [created, ...prev]);
       toast.success("New task added to your list!");
       return true;
     } catch (error) {
@@ -129,6 +168,9 @@ export const useTodos = () => {
   };
 
   const updateTodo = async (id, { title, description, priority, status }) => {
+    const currentUser = requireSession();
+    if (!currentUser) return false;
+
     const existing = todos.find((item) => item.id === id);
     const nextStatus = status || existing?.status || "Active";
     const nextPriority = priority || existing?.priority || "Medium";
@@ -140,25 +182,19 @@ export const useTodos = () => {
       description: cleanDesc,
       priority: nextPriority,
       status: nextStatus,
-      ...buildAuthPayload(),
+      ...buildAuthPayload(currentUser),
     };
 
     try {
       setSubmitting(true);
-      if (userId || userEmail) {
-        const data = await updateTodoApi(id, payload);
-        const updated = normalizeTodo(
-          data?.list ||
-            data?.todo ||
-            data?.task ||
-            data || { ...existing, ...payload, id }
-        );
-        setTodos((prev) => prev.map((item) => (item.id === id ? updated : item)));
-      } else {
-        setTodos((prev) =>
-          prev.map((item) => (item.id === id ? { ...item, ...payload } : item))
-        );
-      }
+      const data = await updateTodoApi(id, payload);
+      const updated = normalizeTodo(
+        data?.list ||
+          data?.todo ||
+          data?.task ||
+          data || { ...existing, ...payload, id }
+      );
+      setTodos((prev) => prev.map((item) => (item.id === id ? updated : item)));
       toast.success("Task updated successfully!");
       return true;
     } catch (error) {
@@ -170,6 +206,9 @@ export const useTodos = () => {
   };
 
   const toggleTodoStatus = async (id) => {
+    const currentUser = requireSession();
+    if (!currentUser) return;
+
     const target = todos.find((item) => item.id === id);
     if (!target) return;
 
@@ -179,13 +218,11 @@ export const useTodos = () => {
     );
 
     try {
-      if (userId || userEmail) {
-        await updateTodoApi(id, {
-          status: nextStatus,
-          completed: nextStatus === "Completed",
-          ...buildAuthPayload(),
-        });
-      }
+      await updateTodoApi(id, {
+        status: nextStatus,
+        completed: nextStatus === "Completed",
+        ...buildAuthPayload(currentUser),
+      });
       if (nextStatus === "Completed") {
         toast.success(`Completed "${target.title}"!`);
       } else {
@@ -202,12 +239,13 @@ export const useTodos = () => {
   };
 
   const deleteTodo = async (id) => {
+    const currentUser = requireSession();
+    if (!currentUser) return false;
+
     const target = todos.find((item) => item.id === id);
 
     try {
-      if (userId || userEmail) {
-        await deleteTodoApi(id, buildAuthPayload());
-      }
+      await deleteTodoApi(id, buildAuthPayload(currentUser));
       setTodos((prev) => prev.filter((item) => item.id !== id));
       toast.success(target ? `"${target.title}" removed.` : "Task removed.");
       return true;
@@ -218,12 +256,17 @@ export const useTodos = () => {
   };
 
   const clearCompletedTodos = async () => {
+    const currentUser = requireSession();
+    if (!currentUser) return;
+
     const completed = todos.filter((item) => item.status === "Completed");
 
     try {
-      if ((userId || userEmail) && completed.length > 0) {
+      if (completed.length > 0) {
         await Promise.all(
-          completed.map((item) => deleteTodoApi(item.id, buildAuthPayload()))
+          completed.map((item) =>
+            deleteTodoApi(item.id, buildAuthPayload(currentUser))
+          )
         );
       }
       setTodos((prev) => prev.filter((item) => item.status !== "Completed"));
@@ -239,6 +282,7 @@ export const useTodos = () => {
     todos,
     loading,
     submitting,
+    isAuthenticated: Boolean(userId || userEmail),
     fetchTodos,
     createTodo,
     updateTodo,

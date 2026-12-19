@@ -1,4 +1,5 @@
 const router = require("express").Router();
+const mongoose = require("mongoose");
 const User = require("../models/user");
 const List = require("../models/list");
 
@@ -6,6 +7,15 @@ const List = require("../models/list");
 router.post("/addTask", async (req, res) => {
   try {
     const { title, body, description, priority, status, email, userId } = req.body;
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({ message: "Task title is required" });
+    }
+
+    if (userId && !email && !mongoose.isValidObjectId(userId)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
     const taskBody = body ?? description ?? "No extra notes added.";
 
     const existingUser = email
@@ -19,7 +29,7 @@ router.post("/addTask", async (req, res) => {
     }
 
     const list = new List({
-      title,
+      title: title.trim(),
       body: taskBody,
       priority: priority || "Medium",
       status: status || "Active",
@@ -40,9 +50,16 @@ router.post("/addTask", async (req, res) => {
 // UPDATE
 router.put("/updateTask/:id", async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid task ID" });
+    }
+
     const { title, body, description, priority, status, email, userId } = req.body;
 
     if (email || userId) {
+      if (userId && !email && !mongoose.isValidObjectId(userId)) {
+        return res.status(400).json({ message: "Invalid user ID" });
+      }
       const existingUser = email
         ? await User.findOne({ email })
         : await User.findById(userId);
@@ -52,7 +69,7 @@ router.put("/updateTask/:id", async (req, res) => {
     }
 
     const updateFields = {};
-    if (title !== undefined) updateFields.title = title;
+    if (title !== undefined) updateFields.title = title.trim();
     if (body !== undefined || description !== undefined) {
       updateFields.body = body ?? description;
     }
@@ -61,6 +78,7 @@ router.put("/updateTask/:id", async (req, res) => {
 
     const list = await List.findByIdAndUpdate(req.params.id, updateFields, {
       new: true,
+      runValidators: true,
     });
 
     if (!list) {
@@ -77,6 +95,10 @@ router.put("/updateTask/:id", async (req, res) => {
 // DELETE
 router.delete("/deleteTask/:id", async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid task ID" });
+    }
+
     const { email, userId } = req.body || {};
 
     const deletedTask = await List.findByIdAndDelete(req.params.id);
@@ -89,7 +111,7 @@ router.delete("/deleteTask/:id", async (req, res) => {
         { email },
         { $pull: { list: req.params.id } }
       );
-    } else if (userId) {
+    } else if (userId && mongoose.isValidObjectId(userId)) {
       await User.findByIdAndUpdate(userId, { $pull: { list: req.params.id } });
     } else if (deletedTask.user) {
       await User.findByIdAndUpdate(deletedTask.user, {
@@ -104,9 +126,13 @@ router.delete("/deleteTask/:id", async (req, res) => {
   }
 });
 
-// GET TASKS (বাইরে বের করা হয়েছে!)
+// GET TASKS
 router.get("/getTask/:id", async (req, res) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid user ID" });
+    }
+
     const list = await List.find({ user: req.params.id }).sort({ createdAt: -1 });
     return res.status(200).json({ list });
   } catch (error) {

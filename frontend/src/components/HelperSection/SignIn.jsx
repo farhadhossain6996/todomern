@@ -48,7 +48,6 @@ function SignIn() {
       setSubmitting(true);
       setFormError("");
 
-      // তোমার axios baseURL-এ already /api থাকলে "/v1/login" রাখো
       const res = await api.post("/api/v1/signin", {
         email: cleanEmail,
         password: formData.password,
@@ -56,10 +55,24 @@ function SignIn() {
 
       const data = res.data || {};
       const token = data.token || data.accessToken || data.data?.token;
-      const user = data.user || data.data?.user;
+      const rawUser =
+        data.others ||
+        data.user ||
+        data.data?.others ||
+        data.data?.user ||
+        (data._id || data.email ? data : null);
 
-      if (token) localStorage.setItem("token", token);
-      if (user) localStorage.setItem("user", JSON.stringify(user));
+      const user = rawUser?.others || rawUser?.user || rawUser;
+
+      if (!user || (!user._id && !user.email)) {
+        throw new Error("Sign-in succeeded, but user session data was missing.");
+      }
+
+      if (token) {
+        localStorage.setItem("token", token);
+      }
+      localStorage.setItem("user", JSON.stringify(user));
+      window.dispatchEvent(new Event("auth-change"));
 
       toast.success(data.message || "Signed in successfully!");
       navigate("/todo", { replace: true });
