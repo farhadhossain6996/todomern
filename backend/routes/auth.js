@@ -11,10 +11,14 @@ router.post("/register", async (req, res) => {
     const user = new User({ email, username, password: haspassword });
     await user.save();
 
-    res.status(200).json({ user: user });
+    const { password: _, ...others } = user._doc;
+    return res.status(201).json({
+      message: "Account created successfully!",
+      others,
+    });
   } catch (error) {
     console.error(error);
-    res.status(400).json({ message: "User already Exists " });
+    return res.status(400).json({ message: "User already Exists" });
   }
 });
 
@@ -28,7 +32,7 @@ router.post("/signin", async (req, res) => {
 
     const isPasswordCorrect = bcrypt.compareSync(req.body.password, user.password);
     if (!isPasswordCorrect) {
-      return res.status(400).json({ message: "Password is Not Correct " });
+      return res.status(400).json({ message: "Password is Not Correct" });
     }
 
     const { password, ...others } = user._doc;

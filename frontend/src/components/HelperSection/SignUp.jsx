@@ -1,11 +1,25 @@
 import { EyeIcon, EyeOffIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { FcGoogle } from "react-icons/fc";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "react-toastify";
 import api from "../../api/axios";
 
+const hasActiveSession = () => {
+  try {
+    const raw = localStorage.getItem("user");
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    const source = parsed?.others || parsed?.user || parsed;
+    return Boolean(source?._id || source?.id || source?.email);
+  } catch {
+    return false;
+  }
+};
+
 function SignUp() {
+  const navigate = useNavigate();
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -15,7 +29,12 @@ function SignUp() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [registeredEmail, setRegisteredEmail] = useState("");
+
+  useEffect(() => {
+    if (hasActiveSession()) {
+      navigate("/todo", { replace: true });
+    }
+  }, [navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -64,15 +83,18 @@ function SignUp() {
       });
 
       const data = res.data || {};
-      toast.success(data.message || "Your registration is successful!");
+      const user = data.others || data.user || data.data?.others || data.data?.user;
 
-      setRegisteredEmail(cleanEmail);
-      setFormData({
-        name: "",
-        email: "",
-        password: "",
-        confirmPassword: "",
-      });
+      if (user && (user._id || user.email)) {
+        localStorage.setItem("user", JSON.stringify(user));
+        window.dispatchEvent(new Event("auth-change"));
+        toast.success(data.message || "Welcome! Account created.");
+        navigate("/todo", { replace: true });
+        return;
+      }
+
+      toast.success(data.message || "Registration successful! Please sign in.");
+      navigate("/signIn", { state: { email: cleanEmail }, replace: true });
     } catch (error) {
       const msg =
         error.response?.data?.message ||
@@ -89,30 +111,12 @@ function SignUp() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F4F6F9] px-4 py-8 font-sans">
       <div className="w-full max-w-[380px] bg-white rounded-3xl shadow-[0_10px_35px_rgba(0,0,0,0.06)] px-7 py-9">
-        {/* Heading & Subtitle */}
         <div className="text-center mb-7">
           <h2 className="text-[28px] font-bold text-[#333333]">Sign Up</h2>
           <p className="text-sm text-gray-500 mt-1">Create a new account</p>
         </div>
 
-        {/* Registration Confirmation Banner (stays on page) */}
-        {registeredEmail && (
-          <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 flex items-center justify-between gap-2">
-            <span>
-              Registration successful for <strong>{registeredEmail}</strong>.
-            </span>
-            <Link
-              to="/signIn"
-              state={{ email: registeredEmail }}
-              className="shrink-0 font-semibold text-[#0095FF] hover:underline"
-            >
-              Sign In
-            </Link>
-          </div>
-        )}
-
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
-          {/* UserName Field */}
           <div className="relative group">
             <input
               id="name"
@@ -135,7 +139,6 @@ function SignUp() {
             </label>
           </div>
 
-          {/* Email Field */}
           <div className="relative group">
             <input
               id="email"
@@ -158,7 +161,6 @@ function SignUp() {
             </label>
           </div>
 
-          {/* Password Field */}
           <div className="relative group">
             <input
               id="password"
@@ -189,7 +191,6 @@ function SignUp() {
             </button>
           </div>
 
-          {/* Confirm Password Field */}
           <div className="relative group">
             <input
               id="confirmPassword"
@@ -212,7 +213,6 @@ function SignUp() {
             </label>
           </div>
 
-          {/* Sign Up Button */}
           <button
             type="submit"
             disabled={submitting}
@@ -222,26 +222,19 @@ function SignUp() {
           </button>
         </form>
 
-        {/* Sign In Link */}
         <p className="text-center text-xs text-gray-400 mt-4">
           Already have an account?{" "}
-          <Link
-            to="/signIn"
-            state={registeredEmail ? { email: registeredEmail } : undefined}
-            className="text-[#0095FF] font-medium hover:underline"
-          >
+          <Link to="/signIn" className="text-[#0095FF] font-medium hover:underline">
             Sign In
           </Link>
         </p>
 
-        {/* Divider */}
         <div className="flex items-center my-5">
           <div className="flex-grow border-t border-gray-300"></div>
           <span className="mx-3 text-xs text-gray-400">or</span>
           <div className="flex-grow border-t border-gray-300"></div>
         </div>
 
-        {/* Google Sign Up Button */}
         <button
           type="button"
           onClick={() => toast.info("Google Sign Up is not connected yet.")}
