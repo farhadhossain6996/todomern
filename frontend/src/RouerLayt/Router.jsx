@@ -5,7 +5,7 @@ import Error from "../pages/Error";
 import Layout from "../RootLayout/Layout";
 import SignUp from "../components/HelperSection/SignUp";
 import SignIn from "../components/HelperSection/SignIn";
-import Todo from "../pages/todo";
+import Todo from "../pages/Todo"
 import About from "../pages/About";
 import Myaccount from "../components/section/Myaccount";
 import ProtectedRoute from "../components/HelperSection/ProtectedRoute";
