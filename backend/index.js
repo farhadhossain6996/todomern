@@ -12,8 +12,9 @@ const PORT = process.env.PORT || 1000;
 
 const allowedOrigins = [
   "https://todomern-wu4u.vercel.app",
+  "https://todomern-pi.vercel.app",
   "http://localhost:5173",
-  "http://localhost:3000",
+  git add backend/index.js
 ];
 
 const corsOptions = {
