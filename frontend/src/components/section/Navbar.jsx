@@ -1,18 +1,43 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Receipt, User, LogOut } from "lucide-react";
-import { Link, NavLink, useNavigate } from "react-router";
+import { Link, NavLink, useLocation, useNavigate } from "react-router";
+import { toast } from "react-toastify";
 import MobileRespn from "./MobileRespn";
 
+const getAuthState = () =>
+  Boolean(
+    localStorage.getItem("user") ||
+      localStorage.getItem("token") ||
+      localStorage.getItem("id")
+  );
+
 const Navbar = () => {
-  // ডেমো স্টেট: পরবর্তীতে তুমি Context API বা Redux থেকে আসল auth স্টেট বসাবে
-  const [isLoggedIn, setIsLoggedIn] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(getAuthState);
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    setIsLoggedIn(getAuthState());
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const syncAuth = () => setIsLoggedIn(getAuthState());
+    window.addEventListener("storage", syncAuth);
+    window.addEventListener("auth-change", syncAuth);
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("auth-change", syncAuth);
+    };
+  }, []);
 
   const handleSignOut = () => {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    localStorage.removeItem("id");
+    window.dispatchEvent(new Event("auth-change"));
     setIsLoggedIn(false);
-    // লগআউট করলে localStorage থেকে টোকেন মুছে SignIn পেজে পাঠিয়ে দেবে
-    // localStorage.removeItem("token");
-    navigate("/signIn");
+    toast.info("Signed out successfully.");
+    navigate("/signIn", { replace: true });
   };
 
   // Active লিংকের জন্য কমন স্টাইল
