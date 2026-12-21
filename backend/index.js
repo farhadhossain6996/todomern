@@ -14,7 +14,6 @@ const allowedOrigins = [
   "https://todomern-wu4u.vercel.app",
   "https://todomern-pi.vercel.app",
   "http://localhost:5173",
-  git add backend/index.js
 ];
 
 const corsOptions = {
@@ -23,7 +22,7 @@ const corsOptions = {
     const cleanOrigin = origin.replace(/\/$/, "");
     const isAllowed =
       allowedOrigins.includes(cleanOrigin) ||
-      /^https:\/\/todomern-wu4u.*\.vercel\.app$/.test(cleanOrigin);
+      /^https:\/\/todomern-(wu4u|pi).*\.vercel\.app$/.test(cleanOrigin);
     if (isAllowed) {
       return callback(null, true);
     }
