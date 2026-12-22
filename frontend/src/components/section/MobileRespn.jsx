@@ -70,7 +70,7 @@ const MobileRespn = ({ isLoggedIn, onSignOut }) => {
             {isLoggedIn ? (
               <div className="flex flex-col gap-2">
                 <Link
-                  to="/profile"
+                  to="/account"
                   onClick={closeMenu}
                   className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/70 text-slate-700 text-sm font-medium transition"
                 >
@@ -82,7 +82,7 @@ const MobileRespn = ({ isLoggedIn, onSignOut }) => {
                   type="button"
                   onClick={() => {
                     closeMenu();
-                    onSignOut();
+                    onSignOut?.();
                   }}
                   className="flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-500 text-red-600 hover:text-white text-sm font-semibold transition cursor-pointer"
                 >
